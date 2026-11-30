@@ -1,0 +1,419 @@
+
+import cv2
+import mediapipe as mp
+import math
+import numpy as np
+import pandas as pd
+import joblib
+
+from typing import Sequence, Dict, Any
+import Config as cnf
+
+
+# ============================================================
+# FACE DETECTION
+# ============================================================
+
+class Face:
+    """Detect faces and extract MediaPipe landmarks."""
+
+    def __init__(self):
+        self.mesh = mp.solutions.face_mesh.FaceMesh(
+            static_image_mode=cnf.STATIC_IMAGE_MODE,
+            max_num_faces=cnf.MAX_NUM_FACES,
+            refine_landmarks=cnf.REFINE_LANDMARKS,
+            min_detection_confidence=cnf.MIN_DETECTION_CONFIDENCE,
+            min_tracking_confidence=cnf.MIN_TRACKING_CONFIDENCE,
+        )
+
+    @staticmethod
+    def findLargest(face_landmarks_list):
+        """Return the largest detected face."""
+
+        best = None
+        best_area = -1.0
+
+        for face in face_landmarks_list:
+            xs = [lm.x for lm in face.landmark]
+            ys = [lm.y for lm in face.landmark]
+
+            area = (max(xs) - min(xs)) * (max(ys) - min(ys))
+
+            if area > best_area:
+                best = face
+                best_area = area
+
+        return best
+
+    def extractLandmarks(self, image_bgr: np.ndarray) -> Dict[str, Any]:
+        """Extract normalized and pixel coordinates from a frame."""
+
+        result = {
+            "face_found": False,
+            "landmarks_norm": None,
+            "landmarks_px": None,
+            "n_faces": 0,
+            "error": None,
+        }
+
+        if image_bgr is None or image_bgr.size == 0:
+            result["error"] = "empty image"
+            return result
+
+        # OpenCV uses BGR; MediaPipe expects RGB.
+        image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+
+        try:
+            outputs = self.mesh.process(image_rgb)
+
+        except Exception as exc:
+            result["error"] = f"FaceMesh failure: {exc}"
+            return result
+
+        multi = outputs.multi_face_landmarks or []
+        result["n_faces"] = len(multi)
+
+        if not multi:
+            result["error"] = "no face detected"
+            return result
+
+        chosen = Face.findLargest(multi)
+
+        height, width = image_bgr.shape[:2]
+
+        result["landmarks_norm"] = [
+            (lm.x, lm.y, lm.z)
+            for lm in chosen.landmark
+        ]
+
+        result["landmarks_px"] = [
+            (lm.x * width, lm.y * height)
+            for lm in chosen.landmark
+        ]
+
+        result["face_found"] = True
+
+        return result
+
+    def close(self):
+        self.mesh.close()
+
+
+# ============================================================
+# GEOMETRIC FEATURE EXTRACTION
+# ============================================================
+
+class Geometric:
+    """Calculate geometric facial-expression features."""
+
+    @staticmethod
+    def dist(
+        p: Sequence[float],
+        q: Sequence[float],
+    ) -> float:
+
+        return float(
+            math.hypot(
+                float(p[0]) - float(q[0]),
+                float(p[1]) - float(q[1]),
+            )
+        )
+
+    @staticmethod
+    def eyeAspect(
+        points: Sequence[Sequence[float]],
+        eye: Dict[str, int],
+    ) -> float:
+        """Calculate Eye Aspect Ratio (EAR)."""
+
+        p1, p2, p3, p4, p5, p6 = (
+            points[eye[k]]
+            for k in ("p1", "p2", "p3", "p4", "p5", "p6")
+        )
+
+        vertical = (
+            Geometric.dist(p2, p6)
+            + Geometric.dist(p3, p5)
+        )
+
+        horizontal = Geometric.dist(p1, p4)
+
+        if horizontal <= 0:
+            return float("nan")
+
+        return vertical / (2.0 * horizontal)
+
+    @staticmethod
+    def computeGeom(
+        landmarks_px: Sequence[Sequence[float]],
+    ) -> Dict[str, float]:
+        """Calculate the geometric features used by the classifier."""
+
+        pts = [
+            (float(p[0]), float(p[1]))
+            for p in landmarks_px
+        ]
+
+        if len(pts) <= cnf.MAX_USED_INDEX:
+            raise ValueError(
+                f"Expected at least {cnf.MAX_USED_INDEX + 1} "
+                f"landmarks, got {len(pts)}"
+            )
+
+        # Eye centers and interocular distance.
+        eye_right_center = np.mean(
+            [pts[i] for i in cnf.EYE_RIGHT_IDXS],
+            axis=0,
+        )
+
+        eye_left_center = np.mean(
+            [pts[i] for i in cnf.EYE_LEFT_IDXS],
+            axis=0,
+        )
+
+        iod = float(
+            np.linalg.norm(eye_left_center - eye_right_center)
+        )
+
+        if iod <= 0:
+            raise ValueError("Invalid interocular distance.")
+
+        # Normalize distances by interocular distance.
+        def by_iod(value: float) -> float:
+            return value / iod
+
+        # Mouth geometry.
+        corner_right = pts[cnf.MOUTH_CORNER_RIGHT]
+        corner_left = pts[cnf.MOUTH_CORNER_LEFT]
+
+        mouth_width = Geometric.dist(
+            corner_right,
+            corner_left,
+        )
+
+        mouth_height = Geometric.dist(
+            pts[cnf.LIP_UPPER_INNER],
+            pts[cnf.LIP_LOWER_INNER],
+        )
+
+        lip_center_y = (
+            pts[cnf.LIP_UPPER_INNER][1]
+            + pts[cnf.LIP_LOWER_INNER][1]
+        ) / 2.0
+
+        corners_mean_y = (
+            corner_right[1]
+            + corner_left[1]
+        ) / 2.0
+
+        mouth_curvature = (
+            (corners_mean_y - lip_center_y) / mouth_width
+            if mouth_width > 0
+            else float("nan")
+        )
+
+        return {
+            "iod_px": iod,
+
+            "ear_left": Geometric.eyeAspect(
+                pts, cnf.EYE_LEFT
+            ),
+
+            "ear_right": Geometric.eyeAspect(
+                pts, cnf.EYE_RIGHT
+            ),
+
+            "mar": (
+                mouth_height / mouth_width
+                if mouth_width > 0
+                else float("nan")
+            ),
+
+            "mouth_width": by_iod(mouth_width),
+
+            "mouth_height": by_iod(mouth_height),
+
+            "brow_eye_distance_left": by_iod(
+                Geometric.dist(
+                    pts[cnf.BROW_LEFT],
+                    eye_left_center,
+                )
+            ),
+
+            "brow_eye_distance_right": by_iod(
+                Geometric.dist(
+                    pts[cnf.BROW_RIGHT],
+                    eye_right_center,
+                )
+            ),
+
+            "mouth_curvature": mouth_curvature,
+
+            "nose_to_mouth_corner_left": by_iod(
+                Geometric.dist(
+                    pts[cnf.NOSE_TIP],
+                    corner_left,
+                )
+            ),
+
+            "nose_to_mouth_corner_right": by_iod(
+                Geometric.dist(
+                    pts[cnf.NOSE_TIP],
+                    corner_right,
+                )
+            ),
+
+            "face_width": by_iod(
+                Geometric.dist(
+                    pts[cnf.FACE_SIDE_RIGHT],
+                    pts[cnf.FACE_SIDE_LEFT],
+                )
+            ),
+
+            "face_height": by_iod(
+                Geometric.dist(
+                    pts[cnf.FOREHEAD_TOP],
+                    pts[cnf.CHIN_BOTTOM],
+                )
+            ),
+        }
+
+
+# ============================================================
+# REAL-TIME FACIAL EXPRESSION RECOGNITION
+# ============================================================
+
+class ObservableMediaPipe:
+    """Run real-time geometric facial-expression classification."""
+
+    def __init__(self, video=cnf.WEBCAM_INDEX, model=None):
+
+        self.cap = cv2.VideoCapture(video)
+        self.face = Face()
+        self.model = model
+
+        if not self.cap.isOpened():
+            self.face.close()
+            raise RuntimeError("Could not open the webcam.")
+
+        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cnf.FRAME_WIDTH)
+        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cnf.FRAME_HEIGHT)
+
+        if self.model is None:
+            raise ValueError("A trained classification model is required.")
+
+    def predictExpression(self, landmarks_px):
+        """Extract geometric features and predict the expression."""
+
+        geometry = Geometric.computeGeom(landmarks_px)
+
+        # Keep exactly the same feature order used during training.
+        features = pd.DataFrame(
+            [[
+                geometry[name]
+                for name in cnf.GEOMETRIC_FEATURE_ORDER
+            ]],
+            columns=cnf.GEOMETRIC_FEATURE_ORDER,
+        )
+
+        if not np.isfinite(features.to_numpy()).all():
+            return "Invalid features"
+
+        prediction = self.model.predict(features)[0]
+
+        # Convert the model label into a display-friendly name.
+        expression = cnf.DISPLAY_NAMES.get(
+            str(prediction).lower(),
+            str(prediction),
+        )
+
+        return expression
+
+    def run(self):
+        """Start webcam inference."""
+
+        results = []
+
+        try:
+            while self.cap.isOpened():
+
+                success, frame = self.cap.read()
+
+                if not success:
+                    print("Could not read webcam frame.")
+                    break
+
+                result = self.face.extractLandmarks(frame)
+
+                if result["face_found"]:
+
+                    landmarks = result["landmarks_px"]
+
+                    try:
+                        expression = self.predictExpression(landmarks)
+                        color = cnf.FACE_DETECTED_COLOR
+
+                    except Exception as exc:
+                        expression = "Prediction error"
+                        results.append("Error")
+                        color = cnf.NO_FACE_COLOR
+                        print(f"Prediction error: {exc}")
+
+                    results.append(expression)
+
+                    cv2.putText(
+                        frame,
+                        f"Expression: {expression}",
+                        (30, 50),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        cnf.FONT_SCALE,
+                        color,
+                        cnf.FONT_THICKNESS,
+                    )
+
+                else:
+                    results.append("NO FACE")
+                    cv2.putText(
+                        frame,
+                        "No face detected",
+                        (30, 50),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        cnf.FONT_SCALE,
+                        cnf.NO_FACE_COLOR,
+                        cnf.FONT_THICKNESS,
+                    )
+
+                cv2.imshow(cnf.WINDOW_NAME, frame)
+
+                # Press Q to exit.
+                if cv2.waitKey(1) & 0xFF == ord(cnf.EXIT_KEY):
+                    break
+
+        finally:
+            self.cap.release()
+            self.face.close()
+            cv2.destroyAllWindows()
+            return results
+
+
+# ============================================================
+# MAIN
+# ============================================================
+if __name__ == "__main__":
+
+    # Load saved model package.
+    saved_data = joblib.load(cnf.MODEL_PATH)
+
+    # Extract the actual trained pipeline.
+    model = saved_data["model"]
+
+    # Initialize webcam application.
+    app = ObservableMediaPipe(
+        video=cnf.WEBCAM_INDEX,
+        model=model,
+    )
+
+    results = app.run()
+
+
+    print(results)
