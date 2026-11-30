@@ -11,6 +11,11 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import StandardScaler
 
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_PATH = BASE_DIR / "data" / "geometric_features.csv"
+
 
 def split_data(df, feature_cols, target, test_size=0.2, random_state=42):
     """Stratified train/test split. Returns X_train, X_test, y_train, y_test."""
@@ -172,14 +177,14 @@ def RandomForestTest(X_train, y_train, X_test, y_test):
     best_params_rf = tune_random_forest(X_train, y_train)
     model_rf = RandomForestClassifier(random_state=42, **best_params_rf)
     model_rf.fit(X_train, y_train)
-    show_results(model_rf, X_test, y_test, title="Matriz de Confusão — RandomForest (tuned)")
+    show_results(model_rf, X_test, y_test, title="Confusion Matrix — RandomForest (tuned)")
 
 def DecisionTreeTest(X_train, y_train, X_test, y_test):
     # DecisionTree
     best_params_dt = tune_decision_tree(X_train, y_train)
     model_dt = DecisionTreeClassifier(random_state=42, **best_params_dt)
     model_dt.fit(X_train, y_train)
-    show_results(model_dt, X_test, y_test, title="Matriz de Confusão — DecisionTree (tuned)")
+    show_results(model_dt, X_test, y_test, title="Confusion Matrix — DecisionTree (tuned)")
 
 
 def LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test):
@@ -187,19 +192,19 @@ def LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test):
     best_params_lr = tune_logistic_regression(X_train_s, y_train)
     model_lr = LogisticRegression(max_iter=2000, random_state=42, **best_params_lr)
     model_lr.fit(X_train_s, y_train)
-    show_results(model_lr, X_test_s, y_test, title="Matriz de Confusão — LogisticRegression (tuned)")
+    show_results(model_lr, X_test_s, y_test, title="Confusion Matrix — LogisticRegression (tuned)")
 
 def KNNTest(X_train_s, y_train, X_test_s, y_test):
     # KNeighborsClassifier
     best_params_knn = tune_knn(X_train_s, y_train)
     model_knn = KNeighborsClassifier(**best_params_knn)
     model_knn.fit(X_train_s, y_train)
-    show_results(model_knn, X_test_s, y_test, title="Matriz de Confusão — KNN (tuned)")
+    show_results(model_knn, X_test_s, y_test, title="Confusion Matrix — KNN (tuned)")
 
 
 
 if __name__ == "__main__":
-    df = pd.read_csv("data\\geometric_features.csv")
+    df = pd.read_csv(DATA_PATH)
 
     target = "label"
     feature_cols = [

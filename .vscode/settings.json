@@ -13,5 +13,7 @@
 
   // Easier to reference a cell/line when reporting an error.
   "notebook.lineNumbers": "on",
-  "notebook.output.textLineLimit": 60
+  "notebook.output.textLineLimit": 60,
+  "python-envs.defaultEnvManager": "ms-python.python:poetry",
+  "python-envs.defaultPackageManager": "ms-python.python:poetry"
 }
