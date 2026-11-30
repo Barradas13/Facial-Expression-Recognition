@@ -20,7 +20,7 @@ EXIT_KEY = "q"
 # ============================================================
 
 STATIC_IMAGE_MODE = False
-MAX_NUM_FACES = 1
+MAX_NUM_FACES = 10
 REFINE_LANDMARKS = True
 
 MIN_DETECTION_CONFIDENCE = 0.5

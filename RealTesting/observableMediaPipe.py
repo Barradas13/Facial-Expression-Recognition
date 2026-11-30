@@ -27,31 +27,30 @@ class Face:
         )
 
     @staticmethod
-    def findLargest(face_landmarks_list):
-        """Return the largest detected face."""
+    def boundingBox(
+        landmarks_px: Sequence[Sequence[float]],
+        width: int,
+        height: int,
+    ):
+        """Return the face rectangle (x1, y1, x2, y2) clipped to the frame."""
 
-        best = None
-        best_area = -1.0
+        xs = [p[0] for p in landmarks_px]
+        ys = [p[1] for p in landmarks_px]
 
-        for face in face_landmarks_list:
-            xs = [lm.x for lm in face.landmark]
-            ys = [lm.y for lm in face.landmark]
+        x1 = max(int(min(xs)), 0)
+        y1 = max(int(min(ys)), 0)
+        x2 = min(int(max(xs)), width - 1)
+        y2 = min(int(max(ys)), height - 1)
 
-            area = (max(xs) - min(xs)) * (max(ys) - min(ys))
-
-            if area > best_area:
-                best = face
-                best_area = area
-
-        return best
+        return x1, y1, x2, y2
 
     def extractLandmarks(self, image_bgr: np.ndarray) -> Dict[str, Any]:
-        """Extract normalized and pixel coordinates from a frame."""
+        """Extract normalized and pixel coordinates of every face in a frame."""
 
         result = {
             "face_found": False,
-            "landmarks_norm": None,
-            "landmarks_px": None,
+            "landmarks_norm": [],   # one list of landmarks per face
+            "landmarks_px": [],     # one list of landmarks per face
             "n_faces": 0,
             "error": None,
         }
@@ -77,19 +76,18 @@ class Face:
             result["error"] = "no face detected"
             return result
 
-        chosen = Face.findLargest(multi)
-
         height, width = image_bgr.shape[:2]
 
-        result["landmarks_norm"] = [
-            (lm.x, lm.y, lm.z)
-            for lm in chosen.landmark
-        ]
+        for face in multi:
+            result["landmarks_norm"].append([
+                (lm.x, lm.y, lm.z)
+                for lm in face.landmark
+            ])
 
-        result["landmarks_px"] = [
-            (lm.x * width, lm.y * height)
-            for lm in chosen.landmark
-        ]
+            result["landmarks_px"].append([
+                (lm.x * width, lm.y * height)
+                for lm in face.landmark
+            ])
 
         result["face_found"] = True
 
@@ -97,7 +95,6 @@ class Face:
 
     def close(self):
         self.mesh.close()
-
 
 # ============================================================
 # GEOMETRIC FEATURE EXTRACTION
@@ -329,6 +326,31 @@ class ObservableMediaPipe:
 
         return expression
 
+    def drawFace(self, frame, landmarks_px, expression, color):
+        """Draw a square around a face with its expression above it."""
+
+        height, width = frame.shape[:2]
+
+        x1, y1, x2, y2 = Face.boundingBox(landmarks_px, width, height)
+
+        cv2.rectangle(
+            frame,
+            (x1, y1),
+            (x2, y2),
+            color,
+            cnf.FONT_THICKNESS,
+        )
+
+        cv2.putText(
+            frame,
+            expression,
+            (x1, max(y1 - 10, 20)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            cnf.FONT_SCALE,
+            color,
+            cnf.FONT_THICKNESS,
+        )
+
     def run(self):
         """Start webcam inference."""
 
@@ -347,32 +369,28 @@ class ObservableMediaPipe:
 
                 if result["face_found"]:
 
-                    landmarks = result["landmarks_px"]
+                    frame_expressions = []
 
-                    try:
-                        expression = self.predictExpression(landmarks)
-                        color = cnf.FACE_DETECTED_COLOR
+                    for landmarks in result["landmarks_px"]:
 
-                    except Exception as exc:
-                        expression = "Prediction error"
-                        results.append("Error")
-                        color = cnf.NO_FACE_COLOR
-                        print(f"Prediction error: {exc}")
+                        try:
+                            expression = self.predictExpression(landmarks)
+                            color = cnf.FACE_DETECTED_COLOR
 
-                    results.append(expression)
+                        except Exception as exc:
+                            expression = "Prediction error"
+                            color = cnf.NO_FACE_COLOR
+                            print(f"Prediction error: {exc}")
 
-                    cv2.putText(
-                        frame,
-                        f"Expression: {expression}",
-                        (30, 50),
-                        cv2.FONT_HERSHEY_SIMPLEX,
-                        cnf.FONT_SCALE,
-                        color,
-                        cnf.FONT_THICKNESS,
-                    )
+                        frame_expressions.append(expression)
+
+                        self.drawFace(frame, landmarks, expression, color)
+
+                    # One entry per frame, holding one expression per face.
+                    results.append(frame_expressions)
 
                 else:
-                    results.append("NO FACE")
+                    results.append(["NO FACE"])
                     cv2.putText(
                         frame,
                         "No face detected",
@@ -393,8 +411,8 @@ class ObservableMediaPipe:
             self.cap.release()
             self.face.close()
             cv2.destroyAllWindows()
-            return results
 
+        return results
 
 # ============================================================
 # MAIN
