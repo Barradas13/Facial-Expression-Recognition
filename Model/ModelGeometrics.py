@@ -11,11 +11,8 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import StandardScaler
 
-from pathlib import Path
-
-BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "geometric_features.csv"
-
+import joblib
+from sklearn.pipeline import Pipeline
 
 def split_data(df, feature_cols, target, test_size=0.2, random_state=42):
     """Stratified train/test split. Returns X_train, X_test, y_train, y_test."""
@@ -172,39 +169,83 @@ def show_results(model, X_test, y_test, title=None):
     print("Recall   :", rec)
     print("F1-score :", f1)
 
-def RandomForestTest(X_train, y_train, X_test, y_test):
+def RandomForestTest(X_train, y_train, X_test, y_test, save_path=""):
     # RandomForest
     best_params_rf = tune_random_forest(X_train, y_train)
     model_rf = RandomForestClassifier(random_state=42, **best_params_rf)
     model_rf.fit(X_train, y_train)
-    show_results(model_rf, X_test, y_test, title="Confusion Matrix — RandomForest (tuned)")
 
-def DecisionTreeTest(X_train, y_train, X_test, y_test):
+    if save_path != "":
+        joblib.dump({
+            "model": model_rf,
+            "feature_cols": feature_cols,
+            "classes": model_rf.classes_,
+        }, save_path)
+
+        print(f"Model saved to: {save_path}")
+
+
+    show_results(model_rf, X_test, y_test, title="Matriz de Confusão — RandomForest (tuned)")
+
+def DecisionTreeTest(X_train, y_train, X_test, y_test, save_path=""):
     # DecisionTree
     best_params_dt = tune_decision_tree(X_train, y_train)
     model_dt = DecisionTreeClassifier(random_state=42, **best_params_dt)
     model_dt.fit(X_train, y_train)
-    show_results(model_dt, X_test, y_test, title="Confusion Matrix — DecisionTree (tuned)")
+
+    if save_path != "":
+        joblib.dump({
+            "model": model_dt,
+            "feature_cols": feature_cols,
+            "classes": model_dt.classes_,
+        }, save_path)
+
+        print(f"Model saved to: {save_path}")
 
 
-def LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test):
+    show_results(model_dt, X_test, y_test, title="Matriz de Confusão — DecisionTree (tuned)")
+
+
+def LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     # LogisticRegression
     best_params_lr = tune_logistic_regression(X_train_s, y_train)
     model_lr = LogisticRegression(max_iter=2000, random_state=42, **best_params_lr)
     model_lr.fit(X_train_s, y_train)
-    show_results(model_lr, X_test_s, y_test, title="Confusion Matrix — LogisticRegression (tuned)")
 
-def KNNTest(X_train_s, y_train, X_test_s, y_test):
+    
+    if save_path != "":
+        joblib.dump({
+            "model": model_lr,
+            "feature_cols": feature_cols,
+            "classes": model_lr.classes_,
+        }, save_path)
+
+        print(f"Model saved to: {save_path}")
+
+
+    show_results(model_lr, X_test_s, y_test, title="Matriz de Confusão — LogisticRegression (tuned)")
+
+def KNNTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     # KNeighborsClassifier
     best_params_knn = tune_knn(X_train_s, y_train)
     model_knn = KNeighborsClassifier(**best_params_knn)
     model_knn.fit(X_train_s, y_train)
-    show_results(model_knn, X_test_s, y_test, title="Confusion Matrix — KNN (tuned)")
+
+    if save_path != "":
+        joblib.dump({
+            "model": model_knn,
+            "feature_cols": feature_cols,
+            "classes": model_knn.classes_,
+        }, save_path)
+
+        print(f"Model saved to: {save_path}")
+
+    show_results(model_knn, X_test_s, y_test, title="Matriz de Confusão — KNN (tuned)")
 
 
 
 if __name__ == "__main__":
-    df = pd.read_csv(DATA_PATH)
+    df = pd.read_csv("data\\geometric_features.csv")
 
     target = "label"
     feature_cols = [
@@ -230,7 +271,7 @@ if __name__ == "__main__":
     X_train_s = scaler.transform(X_train)
     X_test_s  = scaler.transform(X_test)
     
-    KNNTest(X_train_s, y_train, X_test_s, y_test)
+    RandomForestTest(X_train, y_train, X_test, y_test, "models/randomforest_model.pkl")
 
     """RandomForestTest(X_train, y_train, X_test, y_test)
     DecisionTreeTest(X_train, y_train, X_test, y_test)

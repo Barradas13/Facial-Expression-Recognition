@@ -1,0 +1,24 @@
+[project]
+name = "realtesting"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Barradas13",email = "febarradas13@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mediapipe (==0.10.21)",
+    "opencv-python (<5)",
+    "numpy (<2)",
+    "pandas (<3)",
+    "joblib (>=1.6.0,<2.0.0)"
+]
+
+[tool.poetry]
+# This project is a collection of scripts, not an installable package.
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
