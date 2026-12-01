@@ -285,10 +285,56 @@ class Geometric:
             (corners_mean_y - lip_center_y) / mouth_width if mouth_width > 0 else float("nan")
         )
 
+        ear_left = Geometric.eyeAspect(pts, cnf.EYE_LEFT)
+        ear_right = Geometric.eyeAspect(pts, cnf.EYE_RIGHT)
+        ear_asym = abs(ear_left - ear_right)
+
+        # Eye-line roll alignment in IOD units for pose-robust vertical differences
+        if iod > 0:
+            pts_arr = np.asarray(pts, dtype=float)
+            origin = (eye_right_center + eye_left_center) / 2.0
+            eye_vec = eye_left_center - eye_right_center
+            angle = math.atan2(eye_vec[1], eye_vec[0])
+            cos_a, sin_a = math.cos(-angle), math.sin(-angle)
+            centered = pts_arr - origin
+            rot_x = centered[:, 0] * cos_a - centered[:, 1] * sin_a
+            rot_y = centered[:, 0] * sin_a + centered[:, 1] * cos_a
+            pts_rot = np.column_stack([rot_x, rot_y]) / iod
+
+            ry = pts_rot[:, 1]
+            mouth_corner_asym_rot = float(abs(ry[cnf.MOUTH_CORNER_RIGHT] - ry[cnf.MOUTH_CORNER_LEFT]))
+            inner_brow_eye_rot = float(0.5 * (
+                (ry[cnf.EYE_RIGHT_INNER] - ry[cnf.BROW_INNER_RIGHT])
+                + (ry[cnf.EYE_LEFT_INNER] - ry[cnf.BROW_INNER_LEFT])
+            ))
+            brow_slope_rot = float(0.5 * (
+                (ry[cnf.BROW_OUTER_RIGHT] - ry[cnf.BROW_INNER_RIGHT])
+                + (ry[cnf.BROW_OUTER_LEFT] - ry[cnf.BROW_INNER_LEFT])
+            ))
+            rot_corners_mean_y = 0.5 * (ry[cnf.MOUTH_CORNER_RIGHT] + ry[cnf.MOUTH_CORNER_LEFT])
+            rot_lip_center_y = 0.5 * (ry[cnf.LIP_UPPER_INNER] + ry[cnf.LIP_LOWER_INNER])
+            mouth_curvature_iod_rot = float(rot_corners_mean_y - rot_lip_center_y)
+            mouth_corner_vs_lower_lip_rot = float(rot_corners_mean_y - ry[cnf.LIP_LOWER_OUTER])
+            upper_lip_to_nose_rot = float(ry[cnf.LIP_UPPER_OUTER] - ry[cnf.NOSE_SUBNASALE])
+        else:
+            mouth_corner_asym_rot = float("nan")
+            inner_brow_eye_rot = float("nan")
+            brow_slope_rot = float("nan")
+            mouth_curvature_iod_rot = float("nan")
+            mouth_corner_vs_lower_lip_rot = float("nan")
+            upper_lip_to_nose_rot = float("nan")
+
+        eye_to_mouth_corner_rot = by_iod(0.5 * (
+            Geometric.dist(pts[cnf.EYE_RIGHT_OUTER], corner_right)
+            + Geometric.dist(pts[cnf.EYE_LEFT_OUTER], corner_left)
+        ))
+        nostril_width = by_iod(Geometric.dist(pts[cnf.NOSTRIL_RIGHT], pts[cnf.NOSTRIL_LEFT]))
+        inner_brow_dist = by_iod(Geometric.dist(pts[cnf.BROW_INNER_RIGHT], pts[cnf.BROW_INNER_LEFT]))
+
         return {
             "iod_px": iod,
-            "ear_left": Geometric.eyeAspect(pts, cnf.EYE_LEFT),
-            "ear_right": Geometric.eyeAspect(pts, cnf.EYE_RIGHT),
+            "ear_left": ear_left,
+            "ear_right": ear_right,
             "mar": mouth_height / mouth_width if mouth_width > 0 else float("nan"),
             "mouth_width": by_iod(mouth_width),
             "mouth_height": by_iod(mouth_height),
@@ -299,7 +345,17 @@ class Geometric:
             "nose_to_mouth_corner_right": by_iod(Geometric.dist(pts[cnf.NOSE_TIP], corner_right)),
             "face_width": by_iod(Geometric.dist(pts[cnf.FACE_SIDE_RIGHT], pts[cnf.FACE_SIDE_LEFT])),
             "face_height": by_iod(Geometric.dist(pts[cnf.FOREHEAD_TOP], pts[cnf.CHIN_BOTTOM])),
-    }
+            "ear_asym": ear_asym,
+            "eye_to_mouth_corner_rot": eye_to_mouth_corner_rot,
+            "mouth_corner_asym_rot": mouth_corner_asym_rot,
+            "inner_brow_eye_rot": inner_brow_eye_rot,
+            "brow_slope_rot": brow_slope_rot,
+            "mouth_curvature_iod_rot": mouth_curvature_iod_rot,
+            "mouth_corner_vs_lower_lip_rot": mouth_corner_vs_lower_lip_rot,
+            "nostril_width": nostril_width,
+            "upper_lip_to_nose_rot": upper_lip_to_nose_rot,
+            "inner_brow_dist": inner_brow_dist,
+        }
 
 
 class Landmark:
@@ -790,4 +846,5 @@ class Obtain:
             "landmark_index": landmark_index,
         }
 
-Obtain.run()
+if __name__ == "__main__":
+    Obtain.run()

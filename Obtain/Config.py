@@ -67,6 +67,19 @@ FACE_SIDE_LEFT = 454       # image-right face-oval boundary
 
 BROW_RIGHT = 105           # mid upper-brow point, subject's right
 BROW_LEFT = 334            # mid upper-brow point, subject's left
+BROW_INNER_RIGHT = 107     # inner brow, subject's right
+BROW_INNER_LEFT = 336      # inner brow, subject's left
+BROW_OUTER_RIGHT = 70      # outer brow, subject's right
+BROW_OUTER_LEFT = 300      # outer brow, subject's left
+
+EYE_RIGHT_OUTER = 33
+EYE_RIGHT_INNER = 133
+EYE_LEFT_INNER = 362
+EYE_LEFT_OUTER = 263
+
+NOSE_SUBNASALE = 2
+NOSTRIL_RIGHT = 98
+NOSTRIL_LEFT = 327
 
 IRIS_RIGHT_CENTER = 468    # present only when refine_landmarks=True
 IRIS_LEFT_CENTER = 473
@@ -74,8 +87,11 @@ IRIS_LEFT_CENTER = 473
 # Every landmark index referenced by the geometric features (bounds-checking).
 MAX_USED_INDEX = max(*EYE_RIGHT_IDXS, *EYE_LEFT_IDXS, MOUTH_CORNER_RIGHT, MOUTH_CORNER_LEFT,
                      LIP_UPPER_INNER, LIP_LOWER_INNER, LIP_UPPER_OUTER, LIP_LOWER_OUTER,
-                     NOSE_TIP, CHIN_BOTTOM, FOREHEAD_TOP, FACE_SIDE_RIGHT, FACE_SIDE_LEFT,
-                     BROW_RIGHT, BROW_LEFT)
+                     NOSE_TIP, NOSE_SUBNASALE, NOSTRIL_RIGHT, NOSTRIL_LEFT,
+                     CHIN_BOTTOM, FOREHEAD_TOP, FACE_SIDE_RIGHT, FACE_SIDE_LEFT,
+                     BROW_RIGHT, BROW_LEFT, BROW_INNER_RIGHT, BROW_INNER_LEFT,
+                     BROW_OUTER_RIGHT, BROW_OUTER_LEFT,
+                     EYE_RIGHT_OUTER, EYE_RIGHT_INNER, EYE_LEFT_INNER, EYE_LEFT_OUTER)
 
 # Canonical column order for the geometric table (schema stability).
 GEOMETRIC_FEATURE_ORDER: Tuple[str, ...] = (
@@ -83,6 +99,10 @@ GEOMETRIC_FEATURE_ORDER: Tuple[str, ...] = (
     "brow_eye_distance_left", "brow_eye_distance_right", "mouth_curvature",
     "nose_to_mouth_corner_left", "nose_to_mouth_corner_right",
     "face_width", "face_height",
+    "ear_asym", "eye_to_mouth_corner_rot", "mouth_corner_asym_rot",
+    "inner_brow_eye_rot", "brow_slope_rot", "mouth_curvature_iod_rot",
+    "mouth_corner_vs_lower_lip_rot", "nostril_width",
+    "upper_lip_to_nose_rot", "inner_brow_dist",
 )
 GEOMETRIC_META_COLUMNS: Tuple[str, ...] = (
     "image_path", "source", "subject_id", "label", "face_found", "n_faces",
