@@ -6,13 +6,16 @@ authors = [
     {name = "Barradas13",email = "febarradas13@gmail.com"}
 ]
 readme = "README.md"
-requires-python = ">=3.12"
+# mediapipe 0.10.21 and numpy<2 publish wheels for CPython 3.12 only, so a
+# wider range lets Poetry build the env against 3.13/3.14 and fail.
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "mediapipe (==0.10.21)",
     "opencv-python (<5)",
     "numpy (<2)",
     "pandas (<3)",
-    "joblib (>=1.6.0,<2.0.0)"
+    "joblib (>=1.6.0,<2.0.0)",
+    "scikit-learn (>=1.9.1,<2.0.0)"
 ]
 
 [tool.poetry]

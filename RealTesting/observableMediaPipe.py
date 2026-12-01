@@ -326,7 +326,7 @@ class ObservableMediaPipe:
 
         return expression
 
-    def drawFace(self, frame, landmarks_px, expression, color):
+    def drawFace(self, frame, landmarks_px, expression, color, person_id):
         """Draw a square around a face with its expression above it."""
 
         height, width = frame.shape[:2]
@@ -343,7 +343,7 @@ class ObservableMediaPipe:
 
         cv2.putText(
             frame,
-            expression,
+            expression + f" (person {person_id})",
             (x1, max(y1 - 10, 20)),
             cv2.FONT_HERSHEY_SIMPLEX,
             cnf.FONT_SCALE,
@@ -354,7 +354,8 @@ class ObservableMediaPipe:
     def run(self):
         """Start webcam inference."""
 
-        results = []
+        # person_id -> list of expressions over time
+        results = {}
 
         try:
             while self.cap.isOpened():
@@ -369,9 +370,9 @@ class ObservableMediaPipe:
 
                 if result["face_found"]:
 
-                    frame_expressions = []
-
-                    for landmarks in result["landmarks_px"]:
+                    # Faces are labelled by their order in the frame:
+                    # first face = "person1", second = "person2", ...
+                    for i, landmarks in enumerate(result["landmarks_px"], start=1):
 
                         try:
                             expression = self.predictExpression(landmarks)
@@ -382,15 +383,15 @@ class ObservableMediaPipe:
                             color = cnf.NO_FACE_COLOR
                             print(f"Prediction error: {exc}")
 
-                        frame_expressions.append(expression)
+                        results.setdefault(f"person{i}", []).append(expression)
 
-                        self.drawFace(frame, landmarks, expression, color)
-
-                    # One entry per frame, holding one expression per face.
-                    results.append(frame_expressions)
+                        self.drawFace(frame, landmarks, expression, color, i)
 
                 else:
-                    results.append(["NO FACE"])
+                    # Keep every person's timeline aligned with the frames.
+                    for expressions in results.values():
+                        expressions.append("NO FACE")
+
                     cv2.putText(
                         frame,
                         "No face detected",
@@ -403,7 +404,6 @@ class ObservableMediaPipe:
 
                 cv2.imshow(cnf.WINDOW_NAME, frame)
 
-                # Press Q to exit.
                 if cv2.waitKey(1) & 0xFF == ord(cnf.EXIT_KEY):
                     break
 
@@ -413,7 +413,6 @@ class ObservableMediaPipe:
             cv2.destroyAllWindows()
 
         return results
-
 # ============================================================
 # MAIN
 # ============================================================
@@ -434,4 +433,5 @@ if __name__ == "__main__":
     results = app.run()
 
 
-    print(results)
+    for person, expressions in results.items():
+        print(f"{person}: {expressions}")
