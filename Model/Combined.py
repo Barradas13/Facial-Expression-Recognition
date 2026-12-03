@@ -4,6 +4,7 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
 from sklearn.model_selection import train_test_split, GridSearchCV, StratifiedKFold
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
@@ -11,12 +12,15 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import StandardScaler
 
+import joblib
 from pathlib import Path
 import numpy as np
+from pca import pca
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "landmark_features.csv"
-OUT_DIR = BASE_DIR / "ConfusionMatricesLandmarks" / "aligned"
+GEO_PATH = BASE_DIR / "data" / "geometric_features_rafdb.csv"
+LM_PATH = BASE_DIR / "data" / "landmark_features_rafdb.csv"
+OUT_DIR = BASE_DIR / "ConfusionMatricesCombined" / "PCA"
 
 
 def split_data(df, feature_cols, target, test_size=0.2, random_state=42):
@@ -156,7 +160,7 @@ def tune_knn(X_train, y_train, cv_folds=5, random_state=42):
 def tune_svc(X_train, y_train, cv_folds=5, random_state=42):
     """GridSearchCV over RBF SVC and return the best hyperparameters."""
     param_grid = {
-        "C": [0.1, 1, 10, 50],
+        "C": [0.1, 1, 3, 10, 50],
         "gamma": ["scale", "auto"],
     }
     cv = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=random_state)
@@ -223,40 +227,80 @@ def show_results(model, X_test, y_test, title=None, save_path=None):
     print("Recall   :", rec)
     print("F1-score :", f1)
 
-def RandomForestTest(X_train, y_train, X_test, y_test):
+def RandomForestTest(X_train, y_train, X_test, y_test, save_path=""):
     # RandomForest
     best_params_rf = tune_random_forest(X_train, y_train)
     model_rf = RandomForestClassifier(random_state=42, **best_params_rf)
     model_rf.fit(X_train, y_train)
+    if save_path != "":
+            joblib.dump({
+                "model": model_rf,
+                "feature_cols": feature_cols,
+                "classes": model_rf.classes_,
+            }, save_path)
+    
+            print(f"Model saved to: {save_path}")
     show_results(model_rf, X_test, y_test, title="Confusion Matrix — RandomForest (tuned)", save_path=OUT_DIR / "RandomForest")
 
-def DecisionTreeTest(X_train, y_train, X_test, y_test):
+def DecisionTreeTest(X_train, y_train, X_test, y_test, save_path=""):
     # DecisionTree
     best_params_dt = tune_decision_tree(X_train, y_train)
     model_dt = DecisionTreeClassifier(random_state=42, **best_params_dt)
     model_dt.fit(X_train, y_train)
+    if save_path != "":
+            joblib.dump({
+                "model": model_dt,
+                "feature_cols": feature_cols,
+                "classes": model_dt.classes_,
+            }, save_path)
+    
+            print(f"Model saved to: {save_path}")
     show_results(model_dt, X_test, y_test, title="Confusion Matrix — DecisionTree (tuned)", save_path=OUT_DIR / "DecisionTree")
 
 
-def LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test):
+def LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     # LogisticRegression
     best_params_lr = tune_logistic_regression(X_train_s, y_train)
     model_lr = LogisticRegression(max_iter=2000, random_state=42, **best_params_lr)
     model_lr.fit(X_train_s, y_train)
+    if save_path != "":
+            joblib.dump({
+                "model": model_lr,
+                "feature_cols": feature_cols,
+                "classes": model_lr.classes_,
+            }, save_path)
+    
+            print(f"Model saved to: {save_path}")
     show_results(model_lr, X_test_s, y_test, title="Confusion Matrix — LogisticRegression (tuned)", save_path=OUT_DIR / "LogisticRegression")
 
-def KNNTest(X_train_s, y_train, X_test_s, y_test):
+def KNNTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     # KNeighborsClassifier
     best_params_knn = tune_knn(X_train_s, y_train)
     model_knn = KNeighborsClassifier(**best_params_knn)
     model_knn.fit(X_train_s, y_train)
+    if save_path != "":
+            joblib.dump({
+                "model": model_knn,
+                "feature_cols": feature_cols,
+                "classes": model_knn.classes_,
+            }, save_path)
+    
+            print(f"Model saved to: {save_path}")
     show_results(model_knn, X_test_s, y_test, title="Confusion Matrix — KNN (tuned)", save_path=OUT_DIR / "KNN")
 
-def SVCTest(X_train_s, y_train, X_test_s, y_test):
+def SVCTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     """Tune, train, and evaluate RBF SVC on the scaled test split."""
     best_params = tune_svc(X_train_s, y_train)
     model_svc = SVC(kernel="rbf", random_state=42, **best_params)
     model_svc.fit(X_train_s, y_train)
+    if save_path != "":
+            joblib.dump({
+                "model": model_svc,
+                "feature_cols": feature_cols,
+                "classes": model_svc.classes_,
+            }, save_path)
+    
+            print(f"Model saved to: {save_path}")
     show_results(
         model_svc, X_test_s, y_test,
         title="Confusion Matrix — SVC (tuned)",
@@ -266,16 +310,31 @@ def SVCTest(X_train_s, y_train, X_test_s, y_test):
 
 
 if __name__ == "__main__":
-    df = pd.read_csv(DATA_PATH)
+    df_geo = pd.read_csv(GEO_PATH)
+    df_lm = pd.read_csv(LM_PATH)
+
+    
 
     target = "label"
-    feature_cols = [
-        c for c in df.columns
+    geo_feature_cols = [
+            c for c in df_geo.columns
+            if c not in {"image_path", "label", "face_found", "subject_id",
+                        "source", "n_faces", "iod_px", "error"}
+        ]
+    lm_feature_cols = [
+        c for c in df_lm.columns
         if c not in {"image_path", "label", "face_found", "subject_id",
-                    "source", "n_faces", "iod_px", "error", "n_landmarks"}
+                    "source", "n_faces", "iod_px", "error", "n_landmarks", "pose_x", "pose_y", "pose_z"}
     ]
     
+    
+    df = df_lm[["image_path", "label"]+lm_feature_cols].merge(df_geo[["image_path"]+geo_feature_cols], on="image_path")
+    print(f"df: {df.shape}")
+
+
     print(df.isna().sum().sort_values(ascending=False))
+
+    feature_cols=lm_feature_cols+geo_feature_cols
 
     # total NaNs in the feature matrix you are about to train on
     X_full = df[feature_cols]
@@ -285,21 +344,37 @@ if __name__ == "__main__":
     print("Rows dropped:", df[feature_cols].isna().any(axis=1).sum())
     df = df.dropna(subset=feature_cols).reset_index(drop=True)
     # 0） Align landmarks
-    df = align_landmarks(df)
+    df[lm_feature_cols] = align_landmarks(df[lm_feature_cols])
 
     # 1) split
     X_train, X_test, y_train, y_test = split_data(df, feature_cols, target)
     
-    scaler = StandardScaler().fit(X_train)   # fit on train only!
-    X_train_s = scaler.transform(X_train)
-    X_test_s  = scaler.transform(X_test)
-    
-    KNNTest(X_train_s, y_train, X_test_s, y_test)
+    scaler_lm = StandardScaler().fit(X_train[lm_feature_cols])   # fit on train only!
+    X_train_s_lm = scaler_lm.transform(X_train[lm_feature_cols])
+    X_test_s_lm  = scaler_lm.transform(X_test[lm_feature_cols])
 
-    RandomForestTest(X_train, y_train, X_test, y_test)
-    DecisionTreeTest(X_train, y_train, X_test, y_test)
-    LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test)
-    SVCTest(X_train_s, y_train, X_test_s, y_test)
+    scaler_geo = StandardScaler().fit(X_train[geo_feature_cols])   # fit on train only!
+    X_train_s_geo = scaler_geo.transform(X_train[geo_feature_cols])
+    X_test_s_geo  = scaler_geo.transform(X_test[geo_feature_cols])
+
+    pca_result = pca(X_train_s_lm, n_components=190, property_axis=1)
+    X_train_s_pc = pca_result.projected_data
+    X_test_s_pc = pca_result.transform(X_test_s_lm)
+
+    # X_train_s= np.hstack([X_train_s_lm / np.sqrt(X_train_s_lm.shape[1]), X_train_s_geo / np.sqrt(X_train_s_geo.shape[1])])
+    # X_test_s= np.hstack([X_test_s_lm / np.sqrt(X_test_s_lm.shape[1]), X_test_s_geo / np.sqrt(X_test_s_geo.shape[1])])
+
+    X_train_s= np.hstack([X_train_s_pc / np.sqrt(X_train_s_pc.shape[1]), X_train_s_geo / np.sqrt(X_train_s_geo.shape[1])])
+    X_test_s= np.hstack([X_test_s_pc / np.sqrt(X_test_s_pc.shape[1]), X_test_s_geo / np.sqrt(X_test_s_geo.shape[1])])
+
+
+    
+    # KNNTest(X_train_s, y_train, X_test_s, y_test)
+
+    # RandomForestTest(X_train, y_train, X_test, y_test)
+    # DecisionTreeTest(X_train, y_train, X_test, y_test)
+    LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test, save_path="/Users/kevin/scripts/Facial-Expression-Recognition/Model/models/combined+pca/LogisticRegression.pkl")
+    SVCTest(X_train_s, y_train, X_test_s, y_test, save_path="/Users/kevin/scripts/Facial-Expression-Recognition/Model/models/combined+pca/SVC.pkl")
 
     # LR and KNN use scaled data, trees don't care
     '''scaler = StandardScaler().fit(X_train)   # fit on train only!

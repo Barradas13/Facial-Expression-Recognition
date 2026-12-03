@@ -246,9 +246,9 @@ def DecisionTreeTest(X_train, y_train, X_test, y_test, save_path=""):
     model_dt.fit(X_train, y_train)
     if save_path != "":
             joblib.dump({
-                "model": model_rf,
+                "model": model_dt,
                 "feature_cols": feature_cols,
-                "classes": model_rf.classes_,
+                "classes": model_dt.classes_,
             }, save_path)
     
             print(f"Model saved to: {save_path}")
@@ -262,9 +262,9 @@ def LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     model_lr.fit(X_train_s, y_train)
     if save_path != "":
             joblib.dump({
-                "model": model_rf,
+                "model": model_lr,
                 "feature_cols": feature_cols,
-                "classes": model_rf.classes_,
+                "classes": model_lr.classes_,
             }, save_path)
     
             print(f"Model saved to: {save_path}")
@@ -277,9 +277,9 @@ def KNNTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     model_knn.fit(X_train_s, y_train)
     if save_path != "":
             joblib.dump({
-                "model": model_rf,
+                "model": model_knn,
                 "feature_cols": feature_cols,
-                "classes": model_rf.classes_,
+                "classes": model_knn.classes_,
             }, save_path)
     
             print(f"Model saved to: {save_path}")
@@ -292,9 +292,9 @@ def SVCTest(X_train_s, y_train, X_test_s, y_test, save_path=""):
     model_svc.fit(X_train_s, y_train)
     if save_path != "":
             joblib.dump({
-                "model": model_rf,
+                "model": model_svc,
                 "feature_cols": feature_cols,
-                "classes": model_rf.classes_,
+                "classes": model_svc.classes_,
             }, save_path)
     
             print(f"Model saved to: {save_path}")
