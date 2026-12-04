@@ -15,7 +15,7 @@ from sklearn.model_selection import train_test_split
 
 MODEL_DIR = Path(__file__).resolve().parent
 DATA_CSV = MODEL_DIR / "data" / "geometric_features.csv"
-ARTIFACT_PATH = MODEL_DIR / "artifacts" / "fer_2stage.joblib"
+ARTIFACT_PATH = MODEL_DIR.parent / "models" / "fer_2stage.joblib"
 
 META_COLS = {
     "image_path", "source", "subject_id", "label",

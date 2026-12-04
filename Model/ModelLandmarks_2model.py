@@ -13,9 +13,9 @@ from sklearn.preprocessing import StandardScaler
 
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "landmark_features.csv"
-OUT_DIR = BASE_DIR / "ConfusionMatricesLandmarks" / "stage2"
+ROOT_DIR = Path(__file__).resolve().parents[1]
+DATA_PATH = ROOT_DIR / "Model" / "data" / "landmark_features.csv"
+OUT_DIR = ROOT_DIR / "Result" / "ConfusionMatricesLandmarks" / "stage2"
 
 
 def split_data(df, feature_cols, target, test_size=0.2, random_state=42):

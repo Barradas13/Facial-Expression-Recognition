@@ -25,7 +25,7 @@ if str(OBTAIN_DIR) not in sys.path:
 
 from Obtainer import Face, Geometric  # noqa: E402
 
-DEFAULT_ARTIFACT = MODEL_DIR / "artifacts" / "fer_2stage.joblib"
+DEFAULT_ARTIFACT = MODEL_DIR.parent / "models" / "fer_2stage.joblib"
 
 
 class FERModel:
