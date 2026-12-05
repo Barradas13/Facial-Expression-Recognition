@@ -1,7 +1,7 @@
 """Train and export the 2-stage hierarchical facial expression model.
 
-Stage 1: smile vs non-smile (RandomForest on 22 geometric features)
-Stage 2: sad vs neutral specialist (RandomForest on 22 geometric features)
+Stage 1: smile vs non-smile (MLP (128, 64) on 22 scaled geometric features)
+Stage 2: sad vs neutral specialist (MLP (128, 64) on 22 scaled geometric features)
 Inference combines Stage 1 and Stage 2 using soft probabilities.
 """
 
@@ -9,12 +9,13 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
 
 MODEL_DIR = Path(__file__).resolve().parent
-DATA_CSV = MODEL_DIR / "data" / "geometric_features.csv"
+DATA_CSV = MODEL_DIR / "data" / "geometric_features_rafdb.csv"
 ARTIFACT_PATH = MODEL_DIR / "artifacts" / "fer_2stage.joblib"
 
 META_COLS = {
@@ -56,37 +57,49 @@ def main() -> None:
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42, stratify=y
     )
+    scaler = StandardScaler().fit(X_train)
+    X_train_s = scaler.transform(X_train)
+    X_test_s = scaler.transform(X_test)
 
     # Stage 1: smile (1) vs non-smile (0)
     y_train_s1 = (y_train == "smile").astype(int)
-    stage1 = RandomForestClassifier(
-        n_estimators=300, max_depth=20, min_samples_leaf=2, random_state=42, n_jobs=-1
+    stage1 = MLPClassifier(
+        hidden_layer_sizes=(128, 64), max_iter=500, early_stopping=True, random_state=42
     )
-    stage1.fit(X_train, y_train_s1)
+    stage1.fit(X_train_s, y_train_s1)
 
     # Stage 2: sad vs neutral specialist
     ns_mask = y_train != "smile"
-    stage2 = RandomForestClassifier(
-        n_estimators=300, max_depth=20, min_samples_leaf=2, random_state=42, n_jobs=-1
+    stage2 = MLPClassifier(
+        hidden_layer_sizes=(128, 64), max_iter=500, early_stopping=True, random_state=42
     )
-    stage2.fit(X_train[ns_mask], y_train[ns_mask])
+    stage2.fit(X_train_s[ns_mask], y_train[ns_mask])
 
     # Evaluate on held-out 20% test split
-    y_pred, _ = predict_hierarchical_soft(stage1, stage2, X_test)
+    y_pred, _ = predict_hierarchical_soft(stage1, stage2, X_test_s)
     acc = accuracy_score(y_test, y_pred)
     mf1 = f1_score(y_test, y_pred, average="macro")
-    print(f"2-Stage Soft Hierarchical Test Accuracy: {acc:.4f} | Macro F1: {mf1:.4f}")
+    print(f"2-Stage Soft MLP Test Accuracy: {acc:.4f} | Macro F1: {mf1:.4f}")
     print(classification_report(y_test, y_pred, digits=4))
     print("Confusion Matrix (neutral, sad, smile):")
     print(confusion_matrix(y_test, y_pred, labels=["neutral", "sad", "smile"]))
 
     # Refit on 100% of data for deployment
-    stage1.fit(X, (y == "smile").astype(int))
+    full_scaler = StandardScaler().fit(X)
+    X_s = full_scaler.transform(X)
+    stage1 = MLPClassifier(
+        hidden_layer_sizes=(128, 64), max_iter=500, early_stopping=True, random_state=42
+    ).fit(X_s, (y == "smile").astype(int))
     full_ns_mask = y != "smile"
-    stage2.fit(X[full_ns_mask], y[full_ns_mask])
+    stage2 = MLPClassifier(
+        hidden_layer_sizes=(128, 64), max_iter=500, early_stopping=True, random_state=42
+    ).fit(X_s[full_ns_mask], y[full_ns_mask])
 
     ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
     bundle = {
+        "model_label": "Best geometric",
+        "mode": "best_geometric",
+        "scaler": full_scaler,
         "stage1": stage1,
         "stage2": stage2,
         "feature_cols": feature_cols,
