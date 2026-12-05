@@ -16,7 +16,7 @@ from sklearn.preprocessing import StandardScaler
 
 MODEL_DIR = Path(__file__).resolve().parent
 DATA_CSV = MODEL_DIR / "data" / "geometric_features_rafdb.csv"
-ARTIFACT_PATH = MODEL_DIR / "artifacts" / "fer_2stage.joblib"
+ARTIFACT_PATH = MODEL_DIR.parent / "models" / "fer_2stage.joblib"
 
 META_COLS = {
     "image_path", "source", "subject_id", "label",

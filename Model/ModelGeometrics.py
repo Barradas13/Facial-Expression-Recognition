@@ -12,6 +12,7 @@ from sklearn.metrics import (
 from sklearn.preprocessing import StandardScaler
 
 import joblib
+from pathlib import Path
 from sklearn.pipeline import Pipeline
 
 def split_data(df, feature_cols, target, test_size=0.2, random_state=42):
@@ -271,7 +272,8 @@ if __name__ == "__main__":
     X_train_s = scaler.transform(X_train)
     X_test_s  = scaler.transform(X_test)
     
-    RandomForestTest(X_train, y_train, X_test, y_test, "models/randomforest_model.pkl")
+    ROOT_DIR = Path(__file__).resolve().parents[1]
+    RandomForestTest(X_train, y_train, X_test, y_test, ROOT_DIR / "models" / "randomforest_model.pkl")
 
     """RandomForestTest(X_train, y_train, X_test, y_test)
     DecisionTreeTest(X_train, y_train, X_test, y_test)

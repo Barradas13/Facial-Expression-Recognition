@@ -17,10 +17,11 @@ from pathlib import Path
 import numpy as np
 from pca import pca
 
-BASE_DIR = Path(__file__).resolve().parent
-GEO_PATH = BASE_DIR / "data" / "geometric_features_rafdb.csv"
-LM_PATH = BASE_DIR / "data" / "landmark_features_rafdb.csv"
-OUT_DIR = BASE_DIR / "ConfusionMatricesCombined" / "PCA"
+ROOT_DIR = Path(__file__).resolve().parents[1]
+GEO_PATH = ROOT_DIR / "Model" / "data" / "geometric_features_rafdb.csv"
+LM_PATH = ROOT_DIR / "Model" / "data" / "landmark_features_rafdb.csv"
+OUT_DIR = ROOT_DIR / "Result" / "ConfusionMatricesCombined" / "PCA"
+MODEL_DIR = ROOT_DIR / "models" / "combined+pca"
 
 
 def split_data(df, feature_cols, target, test_size=0.2, random_state=42):
@@ -371,10 +372,11 @@ if __name__ == "__main__":
     
     # KNNTest(X_train_s, y_train, X_test_s, y_test)
 
-    # RandomForestTest(X_train, y_train, X_test, y_test)
-    # DecisionTreeTest(X_train, y_train, X_test, y_test)
-    LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test, save_path="/Users/kevin/scripts/Facial-Expression-Recognition/Model/models/combined+pca/LogisticRegression.pkl")
-    SVCTest(X_train_s, y_train, X_test_s, y_test, save_path="/Users/kevin/scripts/Facial-Expression-Recognition/Model/models/combined+pca/SVC.pkl")
+    RandomForestTest(X_train_s, y_train, X_test_s, y_test)
+    DecisionTreeTest(X_train_s, y_train, X_test_s, y_test)
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    # LogisticRegressionTest(X_train_s, y_train, X_test_s, y_test, save_path=MODEL_DIR / "LogisticRegression.pkl")
+    # SVCTest(X_train_s, y_train, X_test_s, y_test, save_path=MODEL_DIR / "SVC.pkl")
 
     # LR and KNN use scaled data, trees don't care
     '''scaler = StandardScaler().fit(X_train)   # fit on train only!

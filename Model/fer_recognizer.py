@@ -30,8 +30,8 @@ if str(OBTAIN_DIR) not in sys.path:
 from Obtainer import Face, Geometric  # noqa: E402
 
 MODEL_PRESETS = {
-    "overall_best": MODEL_DIR / "artifacts" / "overall_best.joblib",
-    "best_geometric": MODEL_DIR / "artifacts" / "fer_2stage.joblib",
+    "overall_best": MODEL_DIR.parent / "models" / "overall_best.joblib",
+    "best_geometric": MODEL_DIR.parent / "models" / "fer_2stage.joblib",
 }
 
 

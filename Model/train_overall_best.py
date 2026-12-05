@@ -20,7 +20,7 @@ from sklearn.svm import SVC
 MODEL_DIR = Path(__file__).resolve().parent
 GEO_CSV = MODEL_DIR / "data" / "geometric_features_rafdb.csv"
 LM_CSV = MODEL_DIR / "data" / "landmark_features_rafdb.csv"
-ARTIFACT_PATH = MODEL_DIR / "artifacts" / "overall_best.joblib"
+ARTIFACT_PATH = MODEL_DIR.parent / "models" / "overall_best.joblib"
 
 META_COLS = {
     "image_path", "source", "subject_id", "label",
