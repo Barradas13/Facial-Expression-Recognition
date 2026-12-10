@@ -1,0 +1,12 @@
+,value
+images_found,11621.0
+accepted,10129.0
+rejected_%,12.8
+face_detection_rate_%,100.0
+unlabeled_%,0.0
+group_photos_(n_faces>1),4.0
+n_sources,3.0
+n_subjects,1.0
+short_side_median_px,100.0
+blur_median,382.997629
+class_imbalance_max_over_min,2.43
