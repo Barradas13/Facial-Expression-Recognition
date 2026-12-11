@@ -156,20 +156,6 @@ The `data/`, `models/`, and `Result/` directories are shared data and artifact l
 
 - Python **3.12**
 - [Poetry](https://python-poetry.org/) **2.0 or later**
-- Git
-
-The project uses Poetry to manage dependencies and virtual environments. Each executable stage has its own `pyproject.toml` and `poetry.lock`, meaning that each stage has an **independent Poetry environment**.
-
-This separation allows the stages to maintain their own dependencies without requiring one shared environment for the entire repository.
-
-### Setting up an environment
-
-Clone the repository:
-
-```bash
-git clone https://github.com/Barradas13/Facial-Expression-Recognition.git
-cd Facial-Expression-Recognition
-```
 
 To install the dependencies for a stage, navigate to its directory and execute:
 
@@ -267,7 +253,7 @@ The real-time implementation requires the trained model to be available at the p
 
 ## Authors
 
-Developed by students at **Westlake University**.
+Developed by Felipe Barradas, Anton Bulancea, Mingyou Zuo, Kaifeng Gu at **Westlake University**.
 
 **Repository:** [github.com/Barradas13/Facial-Expression-Recognition](https://github.com/Barradas13/Facial-Expression-Recognition)
 
