@@ -1,0 +1,31 @@
+[project]
+name = "exploring"
+version = "0.1.0"
+description = "Explore stage: diagnostic notebook for the CSVs written by Obtain."
+authors = [
+    {name = "Barradas13",email = "febarradas13@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Only what explore_fer.ipynb imports (no MediaPipe / OpenCV: it reads CSVs, not images).
+dependencies = [
+    "numpy (>=1.26,<3.0.0)",
+    "pandas (>=2.3,<3.0.0)",
+    "matplotlib (>=3.11.2,<4.0.0)"
+]
+
+# Tooling needed to actually run/execute the notebook (Jupyter kernel + headless run).
+[dependency-groups]
+dev = [
+    "ipykernel (>=6.29,<8.0.0)",
+    "nbconvert (>=7.16,<8.0.0)"
+]
+
+# This project is a notebook, not an installable package:
+# there is no `src/exploring` module, so Poetry must not try to build/install it.
+[tool.poetry]
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
