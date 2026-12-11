@@ -6,7 +6,7 @@ Press 'q' or 'Esc' to quit.
 """
 
 import cv2
-from fer_recognizer import FERModel
+from RealTesting.fer_recognizer import FERModel
 
 
 def main() -> None:
