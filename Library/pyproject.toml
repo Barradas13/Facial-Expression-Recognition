@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fer-recognizer"
+version = "0.1.0"
+description = "Facial Expression Recognition (smile / neutral / sad) using MediaPipe FaceMesh landmarks and scikit-learn models."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = "MIT"
+authors = [
+    { name = "Felipe Barradas" },
+    { name = "Anton Bulancea" },
+    { name = "Mingyou Zuo" },
+    { name = "Kaifeng Gu" },
+]
+keywords = [
+    "facial-expression-recognition",
+    "face-mesh",
+    "mediapipe",
+    "scikit-learn",
+    "computer-vision",
+    "emotion-detection",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "numpy>=1.26,<2",
+    "opencv-python>=4.11,<5",
+    "mediapipe==0.10.21",
+    "joblib>=1.6,<2",
+    "scikit-learn>=1.9.1,<2",
+]
+
+[project.urls]
+Repository = "https://github.com/Barradas13/Facial-Expression-Recognition"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["fer_recognizer*"]
+
+[tool.setuptools.package-data]
+fer_recognizer = ["artifacts/*.joblib", "artifacts/*.pkl"]
