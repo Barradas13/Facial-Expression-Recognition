@@ -14,7 +14,7 @@ from fer_recognizer import FER
 
 def main() -> None:
     with FER(
-        model="overall_best",
+        model="random_forest",
         show=True,
         show_confidence=True,
         max_faces=2,
